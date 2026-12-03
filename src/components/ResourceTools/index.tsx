@@ -40,7 +40,7 @@ export default function ResourceTools({
       if (
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === "k" &&
-        !event.altKey
+        !event.altKey && !event.shiftKey && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229
       ) {
         event.preventDefault();
         open();

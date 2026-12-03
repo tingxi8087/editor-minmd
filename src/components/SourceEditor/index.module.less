@@ -1,5 +1,6 @@
 .source {
   --source-keyword: #925268; --source-string: #54745a; --source-number: #a16b38; --source-type: #556f85; --source-tag: #756347;
+  --source-selection: #bfd4cc;
   flex: 1; min-height: 0; min-width: 0; overflow: hidden; background: var(--paper); color: var(--ink);
   :global(.cm-editor) { height: 100%; background: transparent; font: 13px/1.65 "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace; }
   :global(.cm-focused) { outline: none; }
@@ -8,8 +9,11 @@
   :global(.cm-line) { padding: 0 16px 0 10px; }
   :global(.cm-gutters) { border: 0; border-right: 1px solid var(--line); color: var(--muted); background: var(--desk); font-size: 11px; }
   :global(.cm-gutterElement) { padding-left: 8px; padding-right: 6px; }
-  :global(.cm-activeLine), :global(.cm-activeLineGutter) { background: var(--wash); }
-  :global(.cm-selectionBackground), :global(.cm-focused .cm-selectionBackground), :global(.cm-selectionMatch) { background: var(--selection) !important; }
+  // CodeMirror paints selections behind the text lines. Keep the line tint translucent.
+  :global(.cm-activeLine) { background: color-mix(in srgb, var(--wash) 50%, transparent); }
+  :global(.cm-activeLineGutter) { background: var(--wash); }
+  :global(.cm-selectionBackground) { background: var(--source-selection) !important; }
+  :global(.cm-selectionMatch) { background: var(--selection) !important; }
   :global(.cm-cursor) { border-left-color: var(--ink); }
   :global(.cm-panels) { color: var(--ink); background: var(--desk); border-color: var(--line); font: 12px/1.6 "PingFang SC", sans-serif; }
   :global(.cm-textfield), :global(.cm-button) { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; font-size: 12px; }
@@ -20,4 +24,7 @@
   :global(.cm-foldPlaceholder) { background: var(--wash); color: var(--secondary); border: 1px solid var(--line); }
 }
 :global(.has-background) .source { background: transparent; }
-:global(.dark) .source { --source-keyword: #d597a7; --source-string: #a0bb91; --source-number: #d5b17c; --source-type: #9fbed3; --source-tag: #d3bd91; }
+:global(.dark) .source {
+  --source-keyword: #d597a7; --source-string: #a0bb91; --source-number: #d5b17c; --source-type: #9fbed3; --source-tag: #d3bd91;
+  --source-selection: #4b685d;
+}

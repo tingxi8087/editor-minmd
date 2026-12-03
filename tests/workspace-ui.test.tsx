@@ -570,3 +570,15 @@ it('reads protected raw Markdown with headings and search, keeps source authorit
   expect(gateway.saveDocument.mock.calls[0][1]).toBe(changed);
   expect(model.active!.dirty).toBe(false);
 });
+
+it('deletes a document block with Ctrl Shift K without opening the link dialog, and preserves Ctrl K',async()=>{
+ const {model,background}=setup();await waitFor(()=>expect(background.busy).toBe(false));
+ act(()=>model.openFile({path:'/notes/blocks.md',name:'blocks.md',content:'第一段\n\n删除目标\n\n后文\n'}));
+ const editor=model.active!.editor!;let pos=0;editor.state.doc.descendants((node,at)=>{if(node.type.name==='paragraph'&&node.textContent==='删除目标')pos=at+1;});
+ act(()=>editor.commands.setTextSelection(pos));
+ fireEvent.keyDown(editor.view.dom,{key:'K',keyCode:75,code:'KeyK',ctrlKey:true,shiftKey:true});
+ expect(editor.getText()).not.toContain('删除目标');expect(screen.queryByRole('dialog')).toBeNull();
+ act(()=>editor.commands.undo());expect(editor.getText()).toContain('删除目标');expect(model.active!.dirty).toBe(false);
+ fireEvent.keyDown(editor.view.dom,{key:'k',keyCode:75,code:'KeyK',ctrlKey:true});
+ expect(await screen.findByRole('dialog')).toBeTruthy();
+});

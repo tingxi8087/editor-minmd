@@ -1,3 +1,4 @@
+import {BlockMenuItems} from "../DocumentContextMenu";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
@@ -42,7 +43,7 @@ export default function TableContextMenu({ editor }: { editor: Editor }) {
     const x = Math.max(6, Math.min(menu.x, window.innerWidth - rect.width - 6));
     const y = Math.max(6, Math.min(menu.y, window.innerHeight - rect.height - 6));
     if (x !== menu.x || y !== menu.y) setMenu({ ...menu, x, y });
-    menuRef.current.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+    menuRef.current.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [menu?.x, menu?.y]);
   useEffect(() => {
     if (!menu) return;
@@ -75,8 +76,8 @@ export default function TableContextMenu({ editor }: { editor: Editor }) {
     if (event.key === "Tab") close();
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    const buttons = Array.from(menuRef.current!.querySelectorAll<HTMLButtonElement>("button"));
+    const buttons = Array.from(menuRef.current!.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
     const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
     buttons[event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
-  }}>{items.map(item => <div key={item.label}>{item.separator && <div role="separator" className={styles.divider} />}<button type="button" role="menuitem" className={item.preview ? styles.danger : ""} onMouseDown={event => event.preventDefault()} onMouseEnter={() => preview(item.preview ?? null)} onMouseLeave={() => preview(null)} onFocus={() => preview(item.preview ?? null)} onBlur={() => preview(null)} onClick={() => { close(); item.run(); }}>{item.label}</button></div>)}</div>, editor.view.dom.closest(".workspace") ?? document.body);
+  }}>{items.map(item => <div key={item.label}>{item.label === "删除表格" && <><div role="separator" className={styles.divider}/><BlockMenuItems editor={editor} onClose={close}/></>}{item.separator && <div role="separator" className={styles.divider} />}<button type="button" role="menuitem" className={item.preview ? styles.danger : ""} onMouseDown={event => event.preventDefault()} onMouseEnter={() => preview(item.preview ?? null)} onMouseLeave={() => preview(null)} onFocus={() => preview(item.preview ?? null)} onBlur={() => preview(null)} onClick={() => { close(); item.run(); }}>{item.label}</button></div>)}</div>, editor.view.dom.closest(".workspace") ?? document.body);
 }

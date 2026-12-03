@@ -1,3 +1,4 @@
+import { DocumentBlockActions } from "./blockActions";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { TableKit } from "@tiptap/extension-table";
@@ -11,6 +12,7 @@ import { DocumentSearchExtension } from "../DocumentSearch/extension";
 import { common, createLowlight } from "lowlight";
 const lowlight = createLowlight(common);
 export const editorExtensions = (resources?: ResourceContext) => [
+  DocumentBlockActions,
   StarterKit.configure({ codeBlock: false, underline: false, link: { openOnClick: false, autolink: false, protocols: ["file"] } }),
   RichCodeBlock.configure({ lowlight, defaultLanguage: "plaintext" }),
   TableKit.configure({ table: false }),
