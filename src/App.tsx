@@ -1,7 +1,8 @@
 import MarkdownReader from "@/components/MarkdownReader";
 import type { ReaderHeading } from "@/components/MarkdownReader/render";
 import WorkspaceSidebar from "@/components/WorkspaceSidebar";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { capturePosition, restorePosition, type ModePosition } from "@/lib/modePosition";
+import { useLayoutEffect, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   App as InkApp,
   Button,
@@ -174,8 +175,37 @@ export function Workspace({
       setFindRequest((value) => value + 1);
     }
   };
-  const commands = useRef({ save, chooseDirectory, closeTabs, openSearch });
-  commands.current = { save, chooseDirectory, closeTabs, openSearch };
+  const pendingPosition = useRef<{ id: string; mode: MarkdownMode; position: ModePosition }>();
+  const activeMode = session?.mode === "source" ? "source" : reading ? "reading" : "document";
+  const selectMode = (mode: MarkdownMode) => {
+    const tab = workspace.active;
+    if (!tab) return false;
+    if (activeMode === mode) return true;
+    const panel = document.getElementById(`panel-${tab.id}`);
+    const source = tab.mode === "source" ? tab.source?.view ?? null : null;
+    const position = panel && capturePosition(panel, source, workspace.markdown(tab));
+    if (position) pendingPosition.current = { id: tab.id, mode, position };
+    const changed = workspace.selectMode(mode);
+    if (!changed) pendingPosition.current = undefined;
+    return changed;
+  };
+  useLayoutEffect(() => {
+    const pending = pendingPosition.current;
+    pendingPosition.current = undefined;
+    if (!session || pending?.id !== session.id || pending.mode !== activeMode) return;
+    const panel = document.getElementById(`panel-${session.id}`);
+    if (!panel) return;
+    const restore = () => {
+      const source = activeMode === "source" ? session.source?.view ?? null : null;
+      restorePosition(pending.position, panel, source, workspace.markdown(session));
+    };
+    restore();
+    // CodeMirror measures wrapped lines after the hidden source pane becomes visible.
+    const frame = requestAnimationFrame(restore);
+    return () => cancelAnimationFrame(frame);
+  }, [workspace, session?.id, activeMode]);
+  const commands = useRef({ save, chooseDirectory, closeTabs, openSearch, selectMode });
+  commands.current = { save, chooseDirectory, closeTabs, openSearch, selectMode };
   useEffect(() => {
     setFindOpen(false);
   }, [session?.id]);
@@ -216,15 +246,14 @@ export function Workspace({
       }
       const tab = workspace.active;
       if (!tab || tab.kind !== "markdown") return;
-      const changed = workspace.selectMode(
-        key === "3" ? "source" : key === "2" ? "reading" : "document",
-      );
-      if (changed)
+      const mode = key === "3" ? "source" : key === "2" ? "reading" : "document";
+      if (commands.current.selectMode(mode) && mode !== "reading") {
         requestAnimationFrame(() => {
-          if (workspace.active?.id !== tab.id) return;
-          if (tab.mode === "source") tab.source?.focus();
-          else tab.editor?.view.focus();
+          if (workspace.active !== tab) return;
+          if (mode === "source" && tab.mode === "source") tab.source?.focus();
+          if (mode === "document" && tab.mode === "document" && !tab.reading) tab.editor?.view.focus();
         });
+      }
     };
     const keydown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
@@ -736,7 +765,7 @@ export function Workspace({
                             : "document"
                       }
                       options={markdownModes}
-                      onChange={(mode) => workspace.selectMode(mode)}
+                      onChange={selectMode}
                     />
                   </div>
                 )}

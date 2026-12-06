@@ -1,5 +1,6 @@
 import escapeRegExp from 'lodash/escapeRegExp';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { revealSearchRange } from '@/lib/searchScroll';
 import { fileURL } from '@/lib/resources';
 import type { DocumentFile } from '@/lib/files';
 import { renderMermaid } from '../DocumentEditor/mermaidRenderer';
@@ -46,9 +47,11 @@ export function ReadingSearch({ root, openRequest, onClose }: { root: HTMLElemen
     const api = (globalThis.CSS ?? {}) as typeof CSS & { highlights?: Map<string, unknown> };
     const HighlightClass = (globalThis as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
     if (api.highlights && HighlightClass) { api.highlights.set('reader-search', new HighlightClass(...matches)); api.highlights.set('reader-current', new HighlightClass(...(matches[current] ? [matches[current]] : []))); }
-    matches[current]?.startContainer.parentElement?.scrollIntoView?.({ block: 'center' });
+    const match = matches[current];
+    const boundary = root?.closest<HTMLElement>('.document-scroll');
+    if (match && boundary) revealSearchRange(match, boundary);
     return () => { api.highlights?.delete('reader-search'); api.highlights?.delete('reader-current'); };
-  }, [matches, current]);
+  }, [matches, current, root]);
   const navigate = (step: number) => setCurrent(value => matches.length ? (value + step + matches.length) % matches.length : 0);
   return <section className={searchStyles.search} aria-label="文档查找" onKeyDown={event => {
     if (event.nativeEvent.isComposing) return;

@@ -76,6 +76,35 @@ describe('reading resources, links and search', () => {
     expect(screen.getByText(/文件不存在/)).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(2);
   });
+  it('reveals matching text inside a wide code line and keeps focus in find', async () => {
+    reader('~~~text\ncode NEEDLE\n~~~', { findOpen: true, findRequest: 1 });
+    const pre = screen.getByRole('article').querySelector('pre')!;
+    const pane = pre.closest<HTMLElement>('.document-scroll')!;
+    const input = screen.getByRole('textbox', { name: '查找内容' });
+    // jsdom has no layout. Exercise the same nested rectangles as a scrolled document.
+    pre.style.overflowX = 'auto';
+    pane.style.overflowY = 'auto';
+    Object.defineProperties(pre, { clientWidth: { value: 200 }, scrollWidth: { value: 1000 } });
+    Object.defineProperties(pane, { clientHeight: { value: 300 }, scrollHeight: { value: 1200 } });
+    const inner = vi.fn();
+    const outer = vi.fn();
+    pre.scrollBy = inner;
+    pane.scrollBy = outer;
+    const rects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects');
+    Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value() {
+      return [new DOMRect(inner.mock.calls.length ? 100 : 600, 700, 42, 18)];
+    } });
+    try {
+      fireEvent.change(input, { target: { value: 'NEEDLE' } });
+      await waitFor(() => expect(outer).toHaveBeenCalled());
+      expect(inner).toHaveBeenCalledWith(expect.objectContaining({ left: 450 }));
+      expect(outer).toHaveBeenCalledWith(expect.objectContaining({ top: 559 }));
+      expect(document.activeElement).toBe(input);
+    } finally {
+      if (rects) Object.defineProperty(Range.prototype, 'getClientRects', rects);
+      else Reflect.deleteProperty(Range.prototype, 'getClientRects');
+    }
+  });
   it('updates rendered raw content, retains read-only search and does not offer replacement', async () => {
     reader('你**好**，你好\n\n脚注[^1]\n\n[^1]: 备注', {findOpen:true,findRequest:1});
     fireEvent.change(screen.getByRole('textbox',{name:'查找内容'}),{target:{value:'你好'}});
